@@ -1,6 +1,6 @@
 {
   "name": "@kepler-app/homebrew-plugin",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "description": "See outstanding Homebrew updates in Look Ahead and browse outdated formulae and casks.",
   "type": "module",
   "keywords": [

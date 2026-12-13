@@ -77,6 +77,22 @@ function buildTerminalAction(command: string, terminalApp: string) {
   if (terminalApp === "copy") {
     return Action.copy(command);
   }
+  if (terminalApp === "default") {
+    const fileBody = `#!/bin/sh\nrm -f "$0"\nrmdir "\${0%/*}"\n${command}\nexec "\${SHELL:-/bin/zsh}"\n`;
+    const escapedBody = escapeAppleScriptString(fileBody);
+    const script = [
+      `set tmpFile to (do shell script "mktemp -d /tmp/kepler-brew-XXXXXX") & "/upgrade.command"`,
+      `do shell script "printf '%s' " & quoted form of "${escapedBody}" & " > " & quoted form of tmpFile & " && chmod +x " & quoted form of tmpFile & " && open " & quoted form of tmpFile`,
+    ].join("\n");
+    return Action.appleScript(script);
+  }
+  if (terminalApp === "ghostty") {
+    const wrapped = `${command}; exec "\${SHELL:-/bin/zsh}"`;
+    const escapedWrapped = escapeAppleScriptString(wrapped);
+    return Action.appleScript(
+      `do shell script "open -na Ghostty.app --args -e /bin/zsh -lc " & quoted form of "${escapedWrapped}"`
+    );
+  }
   if (terminalApp === "iterm") {
     return Action.appleScript(
       `tell application "iTerm"\nactivate\ncreate window with default profile command "${escaped}"\nend tell`
@@ -239,7 +255,7 @@ export default definePlugin({
   metadata: {
     id: "com.kepler.homebrew",
     name: "Homebrew",
-    version: "1.0.0",
+    version: "1.0.3",
     author: "Leonhard Breuer",
     description: "Show outstanding Homebrew updates in Look Ahead and browse outdated packages.",
     icon: Icon.sfSymbol("shippingbox.fill"),
@@ -252,8 +268,10 @@ export default definePlugin({
         kind: "picker",
         defaultValue: "terminal",
         options: [
+          { id: "default", title: "Open in Default Terminal" },
           { id: "terminal", title: "Open in Terminal" },
           { id: "iterm", title: "Open in iTerm" },
+          { id: "ghostty", title: "Open in Ghostty" },
           { id: "copy", title: "Copy Command" },
         ],
       },
